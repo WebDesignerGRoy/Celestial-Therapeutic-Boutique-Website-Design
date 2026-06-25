@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Celestial Therapeutic Boutique</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500;600&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] }
+                }
+            }
+        }
+    </script>
+    <style>
+        :root {
+            --aurora-1: #4f46e5;
+            --aurora-2: #c084fc;
+            --aurora-3: #2dd4bf;
+            --aurora-4: #fbbf24;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #050505;
+            color: #e5e5e5;
+            font-weight: 300;
+            line-height: 1.625;
+            overflow-x: hidden;
+        }
+
+        /* Noise Overlay */
+        .noise-layer {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            opacity: 0.05;
+            pointer-events: none;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.7' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+        }
+
+        /* Aurora Blobs */
+        @keyframes aurora-float {
+            0% { transform: translate(0, 0) scale(1) rotate(0deg); }
+            50% { transform: translate(5%, 10%) scale(1.1) rotate(10deg); }
+            100% { transform: translate(-5%, 5%) scale(0.9) rotate(-5deg); }
+        }
+        .aurora-blob {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            mix-blend-mode: screen;
+            animation: aurora-float 20s infinite alternate cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* Text Glow */
+        .text-glow { text-shadow: 0 0 30px rgba(255, 255, 255, 0.3); }
+
+        /* Glass Panel */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        /* Reveal Animations */
+        .reveal-text {
+            opacity: 0;
+            transform: translateY(100%);
+            clip-path: polygon(0 0, 100% 0, 100% 0, 0 0);
+            transition: all 1.2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .reveal-text.active {
+            opacity: 1;
+            transform: translateY(0);
+            clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+        }
+        .reveal-blur {
+            opacity: 0;
+            filter: blur(10px);
+            transform: scale(0.95);
+            transition: all 1s ease-out;
+        }
+        .reveal-blur.active {
+            opacity: 1;
+            filter: blur(0);
+            transform: scale(1);
+        }
+
+        /* Marquee */
+        @keyframes scroll {
+            to { transform: translateX(-50%); }
+        }
+        .marquee-track {
+            animation: scroll 30s linear infinite;
+        }
+        .marquee-mask {
+            mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
+            -webkit-mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
+        }
+
+        /* Gradient divider */
+        .gradient-divider-indigo {
+            height: 1px;
+            background: linear-gradient(to right, #6366f1, transparent);
+        }
+        .gradient-divider-purple {
+            height: 1px;
+            background: linear-gradient(to right, #a855f7, transparent);
+        }
+
+        /* Star rating */
+        .star { color: #fbbf24; font-size: 16px; }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #050505; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.2); }
+
+        /* Mobile menu */
+        .mobile-menu {
+            transform: translateX(100%);
+            transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .mobile-menu.open {
+            transform: translateX(0);
+        }
+
+        /* Sidebar */
+        .sidebar-overlay {
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+        .sidebar-overlay.open {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .sidebar-panel {
+            transform: translateX(100%);
+            transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .sidebar-panel.open {
+            transform: translateX(0);
+        }
+
+        /* Dropdown */
+        .dropdown-menu {
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(8px);
+            transition: all 0.25s ease;
+        }
+        .dropdown:hover .dropdown-menu {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
+
+        /* Testimonial cards gradient border */
+        .testimonial-card {
+            position: relative;
+            background: #080808;
+            border-radius: 1rem;
+            overflow: hidden;
+        }
+        .testimonial-card::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 1rem;
+            padding: 1px;
+            background: linear-gradient(135deg, rgba(99,102,241,0.3), transparent 50%, rgba(168,85,247,0.2));
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            pointer-events: none;
+        }
+
+        /* Hero parallax */
+        .hero-bg {
+            transition: transform 0.1s linear;
+        }
+
+        /* Pulse ring for CTA */
+        @keyframes pulse-ring {
+            0% { transform: scale(1); opacity: 0.5; }
+            100% { transform: scale(1.5); opacity: 0; }
+        }
+        .pulse-ring::before {
+            content: '';
+            position: absolute;
+            inset: -4px;
+            border-radius: 9999px;
+            border: 1px solid #818cf8;
+            animation: pulse-ring 2s ease-out infinite;
+        }
+
+        /* Video container responsive */
+        .video-container {
+            position: relative;
+            padding-bottom: 56.25%;
+            height: 0;
+            overflow: hidden;
+            border-radius: 1rem;
+        }
+        .video-container iframe {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            border: 0;
+            border-radius: 1rem;
+        }
+    </style>
+</head>
+<body>
+
+<!-- Noise Layer -->
+<div class="noise-layer"></div>
+
+<!-- ============ NAVIGATION ============ -->
+<nav class="fixed top-0 left-0 right-0 z-50 mix-blend-difference">
+    <div class="max-w-7xl mx-auto px-6 md:px-12 py-6 flex items-center justify-between">
+        <!-- Logo -->
+        <a href="#" class="flex items-center gap-3">
+            <img src="https://celestialtherapeuticboutique.com/wp-content/uploads/2025/01/celestial-Therapy-Boutique-logo-png-1-1.png" alt="Celestial Therapeutic Boutique" class="h-10 w-auto brightness-0 invert">
+            <span class="text-white text-sm font-medium tracking-wider uppercase hidden sm:block">Celestial</span>
+        </a>
+
+        <!-- Desktop Nav -->
+        <div class="hidden lg:flex items-center gap-8">
+            <a href="https://celestialtherapeuticboutique.com/" class="text-xs font-medium uppercase tracking-widest text-white hover:text-indigo-300 transition-colors">Home</a>
+            <a href="https://celestialtherapeuticboutique.com/about/" class="text-xs font-medium uppercase tracking-widest text-white hover:text-indigo-300 transition-colors">About</a>
+            <div class="dropdown relative">
+                <a href="#" class="text-xs font-medium uppercase tracking-widest text-white hover:text-indigo-300 transition-colors flex items-center gap-1">
+                    Sessions <i data-lucide="chevron-down" class="w-3 h-3"></i>
+                </a>
+                <div class="dropdown-menu absolute top-full left-0 mt-2 w-48 glass-panel rounded-xl p-2 z-50">
+                    <a href="https://celestialtherapeuticboutique.com/1-1Session" class="block px-4 py-2.5 text-xs font-medium uppercase tracking-wider text-white/70 hover:text-white hover:bg-white/5 rounded-lg transition-colors">1:1 Sessions</a>
+                    <a href="https://celestialtherapeuticboutique.com/Group-Session" class="block px-4 py-2.5 text-xs font-medium uppercase tracking-wider text-white/70 hover:text-white hover:bg-white/5 rounded-lg transition-colors">Group Sessions</a>
+                </div>
+            </div>
+            <a href="https://celestialtherapeuticboutique.com/course/" class="text-xs font-medium uppercase tracking-widest text-white hover:text-indigo-300 transition-colors">Courses</a>
+            <a href="https://celestialtherapeuticboutique.com/events/" class="text-xs font-medium uppercase tracking-widest text-white hover:text-indigo-300 transition-colors">Events</a>
+            <a href="https://celestialtherapeuticboutique.com/podcasts/" class="text-xs font-medium uppercase tracking-widest text-white hover:text-indigo-300 transition-colors">Podcasts</a>
+            <a href="https://celestialtherapeuticboutique.com/contact/" class="text-xs font-medium uppercase tracking-widest text-white hover:text-indigo-300 transition-colors">Contact</a>
+            <a href="https://celestialtherapeuticboutique.com/publications/" class="text-xs font-medium uppercase tracking-widest text-white hover:text-indigo-300 transition-colors">Publications</a>
+            <a href="https://celestialtherapeuticboutique.com/shop/" class="text-xs font-medium uppercase tracking-widest text-white hover:text-indigo-300 transition-colors">Shop</a>
+        </div>
+
+        <!-- Right Icons -->
+        <div class="flex items-center gap-4">
+            <button onclick="openSearch()" class="text-white hover:text-indigo-300 transition-colors">
+                <i data-lucide="search" class="w-5 h-5"></i>
+            </button>
+            <button onclick="openCart()" class="text-white hover:text-indigo-300 transition-colors relative">
+                <i data-lucide="shopping-bag" class="w-5 h-5"></i>
+                <span class="absolute -top-1.5 -right-1.5 w-4 h-4 bg-indigo-500 rounded-full text-[9px] font-semibold flex items-center justify-center text-white">0</span>
+            </button>
+            <button onclick="toggleMobileMenu()" class="lg:hidden text-white hover:text-indigo-300 transition-colors">
+                <i data-lucide="menu" class="w-6 h-6" id="menu-icon"></i>
+            </button>
+        </div>
+    </div>
+</nav>
+
+<!-- Mobile Menu -->
+<div class="mobile-menu fixed inset-0 z-40 bg-[#050505]/98 backdrop-blur-xl flex flex-col" id="mobileMenu">
+    <div class="flex-1 flex flex-col justify-center px-8 gap-6">
+        <a href="https://celestialtherapeuticboutique.com/" onclick="toggleMobileMenu()" class="text-3xl font-medium text-white hover:text-indigo-400 transition-colors">Home</a>
+        <a href="https://celestialtherapeuticboutique.com/about/" onclick="toggleMobileMenu()" class="text-3xl font-medium text-white hover:text-indigo-400 transition-colors">About</a>
+        <div>
+            <button onclick="toggleMobileDropdown()" class="text-3xl font-medium text-white hover:text-indigo-400 transition-colors flex items-center gap-2 w-full">
+                Sessions <i data-lucide="chevron-down" class="w-6 h-6 transition-transform" id="mobile-dropdown-icon"></i>
+            </button>
+            <div class="overflow-hidden max-h-0 transition-all duration-300" id="mobileDropdown">
+                <div class="pl-6 pt-3 flex flex-col gap-3">
+                    <a href="https://celestialtherapeuticboutique.com/1-1Session" onclick="toggleMobileMenu()" class="text-lg text-white/60 hover:text-white transition-colors">1:1 Sessions</a>
+                    <a href="https://celestialtherapeuticboutique.com/Group-Session" onclick="toggleMobileMenu()" class="text-lg text-white/60 hover:text-white transition-colors">Group Sessions</a>
+                </div>
+            </div>
+        </div>
+        <a href="https://celestialtherapeuticboutique.com/course/" onclick="toggleMobileMenu()" class="text-3xl font-medium text-white hover:text-indigo-400 transition-colors">Courses</a>
+        <a href="https://celestialtherapeuticboutique.com/events/" onclick="toggleMobileMenu()" class="text-3xl font-medium text-white hover:text-indigo-400 transition-colors">Events</a>
+        <a href="https://celestialtherapeuticboutique.com/podcasts/" onclick="toggleMobileMenu()" class="text-3xl font-medium text-white hover:text-indigo-400 transition-colors">Podcasts</a>
+        <a href="https://celestialtherapeuticboutique.com/contact/" onclick="toggleMobileMenu()" class="text-3xl font-medium text-white hover:text-indigo-400 transition-colors">Contact</a>
+        <a href="https://celestialtherapeuticboutique.com/publications/" onclick="toggleMobileMenu()" class="text-3xl font-medium text-white hover:text-indigo-400 transition-colors">Publications</a>
+        <a href="https://celestialtherapeuticboutique.com/shop/" onclick="toggleMobileMenu()" class="text-3xl font-medium text-white hover:text-indigo-400 transition-colors">Shop</a>
+    </div>
+</div>
+
+<!-- ============ HERO SECTION ============ -->
+<section class="h-screen flex items-center justify-center relative overflow-hidden" id="hero">
+    <!-- Aurora Blobs -->
+    <div class="absolute inset-0 overflow-hidden">
+        <div class="aurora-blob" style="width:50vw;height:50vw;top:-10%;left:-10%;background:var(--aurora-1);opacity:0.4;animation-delay:0s;"></div>
+        <div class="aurora-blob" style="width:60vw;height:60vw;top:20%;right:-20%;background:var(--aurora-2);opacity:0.35;animation-delay:-5s;"></div>
+        <div class="aurora-blob" style="width:40vw;height:40vw;bottom:-10%;left:30%;background:var(--aurora-3);opacity:0.3;animation-delay:-10s;"></div>
+        <div class="aurora-blob" style="width:30vw;height:30vw;bottom:20%;right:10%;background:var(--aurora-4);opacity:0.2;animation-delay:-15s;"></div>
+    </div>
+
+    <!-- Background Image with Overlay -->
+    <div class="absolute inset-0 hero-bg" id="heroBg">
+        <img src="https://celestialtherapeuticboutique.com/wp-content/uploads/2025/01/horror.jpg" alt="" class="w-full h-full object-cover opacity-40 mix-blend-overlay grayscale scale-110">
+    </div>
+    <div class="absolute inset-0 bg-gradient-to-t from-[#050505] via-transparent to-[rgba(5,5,5,0.5)]"></div>
+
+    <!-- Hero Content -->
+    <div class="relative z-10 text-center px-6 max-w-5xl mx-auto">
+        <div class="overflow-hidden mb-4">
+            <p class="reveal-text text-xs font-semibold uppercase tracking-[0.2em] text-indigo-400 mb-6">PsychoSpiritual Therapist and Guide</p>
+        </div>
+        <div class="overflow-hidden">
+            <h1 class="reveal-text text-5xl sm:text-7xl md:text-8xl lg:text-9xl font-semibold tracking-tighter leading-[0.9] text-glow text-white" style="transition-delay:0.1s">
+                DORIE LE SIEUR
+            </h1>
+        </div>
+        <div class="overflow-hidden mt-8">
+            <p class="reveal-text text-base md:text-lg font-light text-white/60 max-w-2xl mx-auto" style="transition-delay:0.3s">
+                Breathe, connect the heart to the Divine Source, & ground your heart to our beautiful Mother Gaia — Now your heart is ready!
+            </p>
+        </div>
+        <div class="overflow-hidden mt-4">
+            <p class="reveal-text text-sm md:text-base font-medium text-white/80 italic" style="transition-delay:0.4s">
+                It is time to Embark on the Voyage of Self-Discovery
+            </p>
+        </div>
+        <div class="overflow-hidden mt-10 flex flex-col sm:flex-row items-center justify-center gap-4" style="transition-delay:0.5s">
+            <a href="https://celestialtherapeuticboutique.com/about/" class="reveal-text px-8 py-4 bg-white text-black text-xs font-bold uppercase tracking-widest rounded-full hover:bg-indigo-50 hover:scale-105 transition-all">
+                Learn More
+            </a>
+            <a href="https://celestialtherapeuticboutique.com/1-1Session/" class="reveal-text relative px-8 py-4 border border-white/20 text-white text-xs font-bold uppercase tracking-widest rounded-full hover:bg-white/10 transition-all pulse-ring">
+                Let's Time Travel to Soul Adventures
+            </a>
+        </div>
+    </div>
+
+    <!-- Scroll Indicator -->
+    <div class="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 animate-bounce">
+        <span class="text-[10px] uppercase tracking-[0.2em] text-white/40">Scroll</span>
+        <i data-lucide="chevron-down" class="w-4 h-4 text-white/40"></i>
+    </div>
+</section>
+
+<!-- ============ VIDEOS SECTION ============ -->
+<section class="py-24 md:py-32 relative" id="videos">
+    <div class="max-w-7xl mx-auto px-6 md:px-12">
+        <!-- Section Header -->
+        <div class="mb-16 reveal-blur">
+            <div class="flex items-center gap-3 mb-4">
+                <div class="w-8 h-px bg-indigo-500"></div>
+                <span class="text-[10px] font-semibold uppercase tracking-[0.2em] text-indigo-400">Featured Content</span>
+            </div>
+            <h2 class="text-3xl md:text-5xl font-medium tracking-tight text-white">
+                Watch Dorie's Channeled &<br>Inspirational Videos on YouTube
+            </h2>
+        </div>
+
+        <!-- Video Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="reveal-blur" style="transition-delay:0.1s">
+                <div class="video-container shadow-2xl shadow-indigo-500/5">
+                    <iframe src="https://www.youtube.com/embed/IOLsiiRrVqY" title="Dorie Le Sieur Video 1" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>
+                </div>
+            </div>
+            <div class="reveal-blur" style="transition-delay:0.2s">
+                <div class="video-container shadow-2xl shadow-purple-500/5">
+                    <iframe src="https://www.youtube.com/embed/J6dicDHA520" title="Dorie Le Sieur Video 2" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>
+                </div>
+            </div>
+            <div class="reveal-blur" style="transition-delay:0.3s">
+                <div class="video-container shadow-2xl shadow-teal-500/5">
+                    <iframe src="https://www.youtube.com/embed/aHYvagwn6KQ" title="Dorie Le Sieur Video 3" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Divider -->
+<div class="max-w-7xl mx-auto px-6 md:px-12">
+    <div class="gradient-divider-indigo"></div>
+</div>
+
+<!-- ============ SERVICES SECTION ============ -->
+<section class="py-24 md:py-32 relative" id="services">
+    <div class="max-w-7xl mx-auto px-6 md:px-12">
+        <!-- Section Header -->
+        <div class="mb-16 reveal-blur">
+            <div class="flex items-center gap-3 mb-4">
+                <div class="w-8 h-px bg-purple-500"></div>
+                <span class="text-[10px] font-semibold uppercase tracking-[0.2em] text-purple-400">Offerings</span>
+            </div>
+            <h2 class="text-3xl md:text-5xl font-medium tracking-tight text-white">
+                Start Your Journey With<br>Dorie Le Sieur
+            </h2>
+        </div>
+
+        <!-- Services Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <!-- 1:1 Sessions -->
+            <div class="reveal-blur group" style="transition-delay:0.1s">
+                <div class="glass-panel rounded-2xl overflow-hidden hover:-translate-y-2 transition-transform duration-500 h-full flex flex-col">
+                    <div class="aspect-[4/3] overflow-hidden">
+                        <img src="https://celestialtherapeuticboutique.com/wp-content/uploads/2025/01/session2.webp" alt="1:1 Sessions" class="w-full h-full object-cover grayscale group-hover:grayscale-0 transition duration-700 group-hover:scale-105">
+                    </div>
+                    <div class="p-8 flex-1 flex flex-col">
+                        <div class="flex items-center gap-2 mb-3">
+                            <span class="text-lg">🌟</span><span class="text-lg">✨</span>
+                        </div>
+                        <h3 class="text-2xl md:text-3xl font-medium tracking-tight text-white mb-4">1:1 Sessions</h3>
+                        <p class="text-sm text-white/50 font-light leading-relaxed flex-1">
+                            Experience a private, one-on-one healing session tailored to your unique journey. Through channeling, light language, mediumship, and guidance from your higher self, galactic family, and guides, we'll co-create a sacred space for profound transformation and healing.
+                        </p>
+                        <a href="https://celestialtherapeuticboutique.com/1-1Session/" class="mt-6 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-indigo-400 hover:text-indigo-300 transition-colors group/link">
+                            View All
+                            <i data-lucide="arrow-right" class="w-4 h-4 group-hover/link:translate-x-1 transition-transform"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Podcast Interviews -->
+            <div class="reveal-blur group" style="transition-delay:0.2s">
+                <div class="glass-panel rounded-2xl overflow-hidden hover:-translate-y-2 transition-transform duration-500 h-full flex flex-col">
+                    <div class="aspect-[4/3] overflow-hidden">
+                        <img src="https://celestialtherapeuticboutique.com/wp-content/uploads/2025/01/podcast.jpg" alt="Podcast Interviews" class="w-full h-full object-cover grayscale group-hover:grayscale-0 transition duration-700 group-hover:scale-105">
+                    </div>
+                    <div class="p-8 flex-1 flex flex-col">
+                        <div class="flex items-center gap-2 mb-3">
+                            <span class="text-lg">🌟</span><span class="text-lg">🎙️</span><span class="text-lg">✨</span>
+                        </div>
+                        <h3 class="text-2xl md:text-3xl font-medium tracking-tight text-white mb-4">Podcast Interviews</h3>
+                        <p class="text-sm text-white/50 font-light leading-relaxed flex-1">
+                            Discover deeper insights into healing and transformation with my podcast interviews. As a Psycho-Spiritual Therapist & Guide, I share my journey, wisdom, and unique approach to support your path to self-discovery. Tune in now!
+                        </p>
+                        <a href="https://celestialtherapeuticboutique.com/podcasts/" class="mt-6 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-purple-400 hover:text-purple-300 transition-colors group/link">
+                            Watch More
+                            <i data-lucide="arrow-right" class="w-4 h-4 group-hover/link:translate-x-1 transition-transform"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Group Sessions -->
+            <div class="reveal-blur group" style="transition-delay:0.3s">
+                <div class="glass-panel rounded-2xl overflow-hidden hover:-translate-y-2 transition-transform duration-500 h-full flex flex-col">
+                    <div class="aspect-[4/3] overflow-hidden">
+                        <img src="https://celestialtherapeuticboutique.com/wp-content/uploads/2025/01/Untitled-1.jpg" alt="Group Sessions" class="w-full h-full object-cover grayscale group-hover:grayscale-0 transition duration-700 group-hover:scale-105">
+                    </div>
+                    <div class="p-8 flex-1 flex flex-col">
+                        <div class="flex items-center gap-2 mb-3">
+                            <span class="text-lg">🌌</span><span class="text-lg">💫</span><span class="text-lg">🌿</span>
+                        </div>
+                        <h3 class="text-2xl md:text-3xl font-medium tracking-tight text-white mb-4">Group Sessions</h3>
+                        <p class="text-sm text-white/50 font-light leading-relaxed flex-1">
+                            When we heal as a collective, we heal the planet, the galaxies, and the universe together. Group healing is one of the most powerful ways to create transformative change. Through Group Family Constellations, Galactic Family Constellations, meditations, and hypnotherapy.
+                        </p>
+                        <a href="https://celestialtherapeuticboutique.com/Group-Session/" class="mt-6 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-teal-400 hover:text-teal-300 transition-colors group/link">
+                            Learn More
+                            <i data-lucide="arrow-right" class="w-4 h-4 group-hover/link:translate-x-1 transition-transform"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Divider -->
+<div class="max-w-7xl mx-auto px-6 md:px-12">
+    <div class="gradient-divider-purple"></div>
+</div>
+
+<!-- ============ TESTIMONIALS SECTION ============ -->
+<section class="py-24 md:py-32 relative overflow-hidden" id="testimonials">
+    <!-- Background Glow -->
+    <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-indigo-500/10 rounded-full blur-[120px] pointer-events-none"></div>
+
+    <div class="max-w-7xl mx-auto px-6 md:px-12">
+        <!-- Section Header -->
+        <div class="mb-16 reveal-blur text-center">
+            <div class="flex items-center justify-center gap-3 mb-4">
+                <div class="w-8 h-px bg-indigo-500"></div>
+                <span class="text-[10px] font-semibold uppercase tracking-[0.2em] text-indigo-400">Testimonials</span>
+                <div class="w-8 h-px bg-indigo-500"></div>
+            </div>
+            <h2 class="text-3xl md:text-5xl font-medium tracking-tight text-white">
+                Client Heart-felt Testimonials
+            </h2>
+        </div>
+    </div>
+
+    <!-- Marquee Testimonials -->
+    <div class="marquee-mask overflow-hidden">
+        <div class="flex marquee-track" id="testimonialTrack" style="width: max-content;">
+            <!-- Testimonials will be duplicated by JS for infinite scroll -->
+        </div>
+    </div>
+</section>
+
+<!-- ============ SOCIAL / CTA SECTION ============ -->
+<section class="py-24 md:py-32 relative">
+    <div class="max-w-7xl mx-auto px-6 md:px-12">
+        <div class="reveal-blur text-center">
+            <div class="flex items-center justify-center gap-3 mb-6">
+                <div class="w-8 h-px bg-teal-500"></div>
+                <span class="text-[10px] font-semibold uppercase tracking-[0.2em] text-teal-400">Community</span>
+                <div class="w-8 h-px bg-teal-500"></div>
+            </div>
+            <h2 class="text-4xl md:text-6xl font-medium tracking-tighter text-white text-glow mb-12">JOIN US NOW</h2>
+
+            <div class="flex flex-wrap items-center justify-center gap-6">
+                <a href="https://www.facebook.com/profile.php?id=61572049317370" target="_blank" rel="noopener" class="group flex items-center gap-3 px-6 py-3.5 glass-panel rounded-full hover:bg-white/10 transition-all duration-300 hover:scale-105">
+                    <svg class="w-5 h-5 text-white/60 group-hover:text-indigo-400 transition-colors" fill="currentColor" viewBox="0 0 24 24"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+                    <span class="text-xs font-bold uppercase tracking-widest text-white/70 group-hover:text-white transition-colors">Facebook</span>
+                </a>
+                <a href="https://x.com/" target="_blank" rel="noopener" class="group flex items-center gap-3 px-6 py-3.5 glass-panel rounded-full hover:bg-white/10 transition-all duration-300 hover:scale-105">
+                    <svg class="w-5 h-5 text-white/60 group-hover:text-white transition-colors" fill="currentColor" viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+                    <span class="text-xs font-bold uppercase tracking-widest text-white/70 group-hover:text-white transition-colors">X-Twitter</span>
+                </a>
+                <a href="https://www.youtube.com/@crystallinesoul4965" target="_blank" rel="noopener" class="group flex items-center gap-3 px-6 py-3.5 glass-panel rounded-full hover:bg-white/10 transition-all duration-300 hover:scale-105">
+                    <svg class="w-5 h-5 text-white/60 group-hover:text-red-400 transition-colors" fill="currentColor" viewBox="0 0 24 24"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+                    <span class="text-xs font-bold uppercase tracking-widest text-white/70 group-hover:text-white transition-colors">Youtube</span>
+                </a>
+                <a href="https://t.me/WizeowlDori" target="_blank" rel="noopener" class="group flex items-center gap-3 px-6 py-3.5 glass-panel rounded-full hover:bg-white/10 transition-all duration-300 hover:scale-105">
+                    <svg class="w-5 h-5 text-white/60 group-hover:text-sky-400 transition-colors" fill="currentColor" viewBox="0 0 24 24"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.479.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>
+                    <span class="text-xs font-bold uppercase tracking-widest text-white/70 group-hover:text-white transition-colors">Telegram</span>
+                </a>
+                <a href="https://www.instagram.com/p/DFRpBjntFR7/?utm_source=ig_web_copy_link" target="_blank" rel="noopener" class="group flex items-center gap-3 px-6 py-3.5 glass-panel rounded-full hover:bg-white/10 transition-all duration-300 hover:scale-105">
+                    <svg class="w-5 h-5 text-white/60 group-hover:text-pink-400 transition-colors" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 1 0 0 12.324 6.162 6.162 0 0 0 0-12.324zM12 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.406-11.845a1.44 1.44 0 1 0 0 2.881 1.44 1.44 0 0 0 0-2.881z"/></svg>
+                    <span class="text-xs font-bold uppercase tracking-widest text-white/70 group-hover:text-white transition-colors">Instagram</span>
+                </a>
+                <a href="https://wa.me/qr/6BGDSEEDF722J1" target="_blank" rel="noopener" class="group flex items-center gap-3 px-6 py-3.5 glass-panel rounded-full hover:bg-white/10 transition-all duration-300 hover:scale-105">
+                    <svg class="w-5 h-5 text-white/60 group-hover:text-green-400 transition-colors" fill="currentColor" viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413z"/></svg>
+                    <span class="text-xs font-bold uppercase tracking-widest text-white/70 group-hover:text-white transition-colors">WhatsApp</span>
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Divider -->
+<div class="max-w-7xl mx-auto px-6 md:px-12">
+    <div class="gradient-divider-indigo"></div>
+</div>
+
+<!-- ============ FOOTER ============ -->
+<footer class="py-16 relative">
+    <div class="max-w-7xl mx-auto px-6 md:px-12">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-12 mb-16">
+            <!-- Logo & Description -->
+            <div class="md:col-span-2">
+                <a href="#" class="flex items-center gap-3 mb-6">
+                    <img src="https://celestialtherapeuticboutique.com/wp-content/uploads/2025/01/celestial-Therapy-Boutique-logo-png-1-1.png" alt="Celestial Therapeutic Boutique" class="h-10 w-auto brightness-0 invert">
+                </a>
+                <p class="text-sm text-white/40 font-light leading-relaxed max-w-sm">
+                    A sacred space for PsychoSpiritual healing, channeling, and transformation. Guiding souls back to their divine essence.
+                </p>
+            </div>
+
+            <!-- Quick Links -->
+            <div>
+                <h4 class="text-[10px] font-semibold uppercase tracking-[0.2em] text-white/60 mb-6">Quick Links</h4>
+                <ul class="space-y-3">
+                    <li><a href="https://celestialtherapeuticboutique.com/" class="text-sm text-white/40 hover:text-indigo-400 transition-colors">Home</a></li>
+                    <li><a href="https://celestialtherapeuticboutique.com/about/" class="text-sm text-white/40 hover:text-indigo-400 transition-colors">About</a></li>
+                    <li><a href="https://celestialtherapeuticboutique.com/1-1Session" class="text-sm text-white/40 hover:text-indigo-400 transition-colors">1:1 Sessions</a></li>
+                    <li><a href="https://celestialtherapeuticboutique.com/Group-Session" class="text-sm text-white/40 hover:text-indigo-400 transition-colors">Group Sessions</a></li>
+                    <li><a href="https://celestialtherapeuticboutique.com/course/" class="text-sm text-white/40 hover:text-indigo-400 transition-colors">Courses</a></li>
+                </ul>
+            </div>
+
+            <!-- More Links -->
+            <div>
+                <h4 class="text-[10px] font-semibold uppercase tracking-[0.2em] text-white/60 mb-6">Explore</h4>
+                <ul class="space-y-3">
+                    <li><a href="https://celestialtherapeuticboutique.com/events/" class="text-sm text-white/40 hover:text-indigo-400 transition-colors">Events</a></li>
+                    <li><a href="https://celestialtherapeuticboutique.com/podcasts/" class="text-sm text-white/40 hover:text-indigo-400 transition-colors">Podcasts</a></li>
+                    <li><a href="https://celestialtherapeuticboutique.com/contact/" class="text-sm text-white/40 hover:text-indigo-400 transition-colors">Contact</a></li>
+                    <li><a href="https://celestialtherapeuticboutique.com/publications/" class="text-sm text-white/40 hover:text-indigo-400 transition-colors">Publications</a></li>
+                    <li><a href="https://celestialtherapeuticboutique.com/shop/" class="text-sm text-white/40 hover:text-indigo-400 transition-colors">Shop</a></li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Bottom Bar -->
+        <div class="border-t border-white/5 pt-8 flex flex-col md:flex-row items-center justify-between gap-4">
+            <p class="text-xs text-white/30 font-light">© 2026 Celestial Therapeutic Boutique. All rights reserved.</p>
+            <a href="https://celestialtherapeuticboutique.com/session-legal-disclaimer-terms" class="text-xs text-white/30 hover:text-indigo-400 transition-colors uppercase tracking-wider">Disclaimer</a>
+        </div>
+    </div>
+</footer>
+
+<!-- ============ CART SIDEBAR ============ -->
+<div class="sidebar-overlay fixed inset-0 z-50 bg-black/60 backdrop-blur-sm" id="cartOverlay" onclick="closeCart()"></div>
+<div class="sidebar-panel fixed top-0 right-0 bottom-0 z-50 w-full max-w-md bg-[#080808] border-l border-white/5" id="cartPanel">
+    <div class="flex items-center justify-between p-6 border-b border-white/5">
+        <h3 class="text-lg font-medium text-white">Your Cart (0)</h3>
+        <button onclick="closeCart()" class="text-white/40 hover:text-white transition-colors">
+            <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+    </div>
+    <div class="flex-1 flex flex-col items-center justify-center p-6 text-center">
+        <i data-lucide="shopping-bag" class="w-12 h-12 text-white/10 mb-4"></i>
+        <p class="text-sm text-white/40 font-light">No products in the cart.</p>
+    </div>
+</div>
+
+<!-- ============ SEARCH MODAL ============ -->
+<div class="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-start justify-center pt-[20vh] px-6 hidden" id="searchModal" onclick="closeSearchOutside(event)">
+    <div class="w-full max-w-2xl">
+        <div class="glass-panel rounded-2xl p-2">
+            <div class="flex items-center gap-3 px-4">
+                <i data-lucide="search" class="w-5 h-5 text-white/40 flex-shrink-0"></i>
+                <input type="text" id="searchInput" placeholder="Search..." class="w-full bg-transparent text-white text-lg font-light py-4 outline-none placeholder:text-white/30" autofocus>
+                <button onclick="closeSearch()" class="text-xs text-white/40 border border-white/10 px-3 py-1.5 rounded-lg hover:bg-white/10 transition-colors flex-shrink-0">ESC</button>
+            </div>
+        </div>
+        <p class="text-xs text-white/20 text-center mt-4">Type to search across the site</p>
+    </div>
+</div>
+
+<!-- ============ BACK TO TOP ============ -->
+<button onclick="window.scrollTo({top:0})" id="backToTop" class="fixed bottom-6 right-6 z-40 w-12 h-12 rounded-full glass-panel flex items-center justify-center text-white/40 hover:text-white hover:bg-white/10 transition-all duration-300 opacity-0 pointer-events-none translate-y-4">
+    <i data-lucide="arrow-up" class="w-5 h-5"></i>
+</button>
+
+<script>
+    // ============ Initialize Lucide Icons ============
+    lucide.createIcons();
+
+    // ============ Testimonial Data ============
+    const testimonials = [
+        {
+            name: "Brookie",
+            stars: 5,
+            text: "Dorie's channelled messages and light language have given me insight and clarity where roadblocks existed previously. Dorie's constellation and galactic constellation work unlocked messages waiting to come through from my ancestors and galactic family. While working with Dorie in the Galactic Akashic Records, I was able to identify a timeline calling my attention to be integrated. I highly recommend Dorie and her services. Since meeting Dorie, my life has changed drastically for the better. Thank you, Dorie!",
+            time: "5 Days Ago"
+        },
+        {
+            name: "Jonathan L.",
+            stars: 5,
+            text: "My galactic akashic reading with Dorie was mind blowing. It was profoundly healing and gifted me with so much ease and self awareness. I had massive insights and activations, which continue even now. It felt like Dorie was looking into my soul. Dorie brings so many gifts to the world and her sessions are an absolute joy. Thank you Dorie, from my soul to yours.",
+            time: "7 Days Ago"
+        },
+        {
+            name: "Sarah A.",
+            stars: 5,
+            text: "I just wanted to take a moment to express my deep gratitude for the incredible healing work Dorie has done with me. The past life regression she guided me through was truly profound—it helped me release so much that I had been carrying, even beyond this lifetime. The clarity, the emotions, and the deep sense of peace I felt afterward were beyond words. Her constellation work with my family has been equally powerful. The shifts I've felt, not just in myself but in the energy surrounding my family, have been undeniable. The healing ripples continue to unfold, creating space for deeper understanding, love, and harmony. Dorie's presence, her intuition, and her ability to hold such a sacred space for healing are truly a gift. I feel lighter, more connected, and deeply aligned with my soul's path thanks to her healings and guidance. I'm beyond grateful to have the opportunity to know and work with Dorie.",
+            time: "5 Days Ago"
+        }
+    ];
+
+    // Build testimonial HTML
+    function buildTestimonialCard(t) {
+        const stars = '★'.repeat(t.stars) + '☆'.repeat(5 - t.stars);
+        return `
+            <div class="testimonial-card p-8 flex-shrink-0 w-[400px] md:w-[450px]">
+                <div class="flex items-center gap-3 mb-4">
+                    <div class="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-sm font-medium text-white">
+                        ${t.name.charAt(0)}
+                    </div>
+                    <div>
+                        <p class="text-sm font-medium text-white">${t.name}</p>
+                        <p class="text-[10px] text-white/40 uppercase tracking-wider">Client Testimonial</p>
+                    </div>
+                </div>
+                <div class="flex gap-0.5 mb-4">
+                    ${'<span class="star">★</span>'.repeat(t.stars)}
+                </div>
+                <p class="text-sm text-white/50 font-light leading-relaxed">"${t.text}"</p>
+                <p class="text-[10px] text-white/30 uppercase tracking-wider mt-4">${t.time}</p>
+            </div>
+        `;
+    }
+
+    // Populate marquee (duplicate for infinite scroll)
+    const track = document.getElementById('testimonialTrack');
+    const allTestimonials = [...testimonials, ...testimonials, ...testimonials, ...testimonials];
+    track.innerHTML = allTestimonials.map(t => buildTestimonialCard(t)).join('<div class="w-6 flex-shrink-0"></div>');
+
+    // ============ Scroll Reveal ============
+    const revealObserver = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.classList.add('active');
+            }
+        });
+    }, { threshold: 0.15 });
+
+    document.querySelectorAll('.reveal-text, .reveal-blur').forEach(el => {
+        revealObserver.observe(el);
+    });
+
+    // ============ Hero Parallax ============
+    const heroBg = document.getElementById('heroBg');
+    window.addEventListener('scroll', () => {
+        const scrollY = window.scrollY;
+        if (heroBg && scrollY < window.innerHeight) {
+            heroBg.style.transform = `translateY(${scrollY * 0.4}px)`;
+        }
+    });
+
+    // ============ Mobile Menu ============
+    let mobileMenuOpen = false;
+    function toggleMobileMenu() {
+        mobileMenuOpen = !mobileMenuOpen;
+        document.getElementById('mobileMenu').classList.toggle('open', mobileMenuOpen);
+        document.body.style.overflow = mobileMenuOpen ? 'hidden' : '';
+    }
+
+    let mobileDropdownOpen = false;
+    function toggleMobileDropdown() {
+        mobileDropdownOpen = !mobileDropdownOpen;
+        const dd = document.getElementById('mobileDropdown');
+        const icon = document.getElementById('mobile-dropdown-icon');
+        if (mobileDropdownOpen) {
+            dd.style.maxHeight = dd.scrollHeight + 'px';
+            icon.style.transform = 'rotate(180deg)';
+        } else {
+            dd.style.maxHeight = '0';
+            icon.style.transform = 'rotate(0deg)';
+        }
+    }
+
+    // ============ Cart Sidebar ============
+    function openCart() {
+        document.getElementById('cartOverlay').classList.add('open');
+        document.getElementById('cartPanel').classList.add('open');
+        document.body.style.overflow = 'hidden';
+    }
+    function closeCart() {
+        document.getElementById('cartOverlay').classList.remove('open');
+        document.getElementById('cartPanel').classList.remove('open');
+        document.body.style.overflow = '';
+    }
+
+    // ============ Search Modal ============
+    function openSearch() {
+        document.getElementById('searchModal').classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+        setTimeout(() => document.getElementById('searchInput').focus(), 100);
+    }
+    function closeSearch() {
+        document.getElementById('searchModal').classList.add('hidden');
+        document.body.style.overflow = '';
+        document.getElementById('searchInput').value = '';
+    }
+    function closeSearchOutside(e) {
+        if (e.target === document.getElementById('searchModal')) closeSearch();
+    }
+
+    // ESC key handler
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            closeSearch();
+            closeCart();
+            if (mobileMenuOpen) toggleMobileMenu();
+        }
+    });
+
+    // ============ Back to Top ============
+    const backToTop = document.getElementById('backToTop');
+    window.addEventListener('scroll', () => {
+        if (window.scrollY > 600) {
+            backToTop.style.opacity = '1';
+            backToTop.style.pointerEvents = 'auto';
+            backToTop.style.transform = 'translateY(0)';
+        } else {
+            backToTop.style.opacity = '0';
+            backToTop.style.pointerEvents = 'none';
+            backToTop.style.transform = 'translateY(1rem)';
+        }
+    });
+
+    // ============ Trigger hero animations on load ============
+    window.addEventListener('load', () => {
+        setTimeout(() => {
+            document.querySelectorAll('#hero .reveal-text').forEach(el => {
+                el.classList.add('active');
+            });
+        }, 300);
+    });
+</script>
+
+</body>
+</html>
